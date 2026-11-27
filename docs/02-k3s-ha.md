@@ -62,3 +62,26 @@ lan0   UP   192.168.0.11/24 metric 100 192.168.0.10/32 fe80::xx:xx/64
 Ping from workstation to 192.168.0.10: 4/4 replies, 1–3 ms.
 
 `helm-install-*` pods showing `Completed` is expected (one-shot Traefik/Gateway API install jobs).
+
+
+### 2026-11-27: k3s-2 and k3s-3 joined
+
+- Joined k3s-2, then k3s-3 (one at a time) using `manifests/k3s/config.join.example.yaml`, via the VIP.
+- All three are control-plane + etcd; kube-vip running on each.
+
+```
+$ sudo k3s kubectl get nodes
+NAME    STATUS   ROLES                AGE     VERSION
+k3s-1   Ready    control-plane,etcd   104m    v1.37.2+k3s1
+k3s-2   Ready    control-plane,etcd   2m35s   v1.37.2+k3s1
+k3s-3   Ready    control-plane,etcd   61s     v1.37.2+k3s1
+
+$ sudo k3s kubectl get pods -n kube-system -o wide | grep kube-vip
+kube-vip-ds-5wq9j   1/1   Running   0   2m37s   192.168.0.12   k3s-2
+kube-vip-ds-fd7sd   1/1   Running   0   95m     192.168.0.11   k3s-1
+kube-vip-ds-ltz9g   1/1   Running   0   63s     192.168.0.13   k3s-3
+```
+
+Note: `kubectl` works on every server node. Each one runs its own API server and has an admin kubeconfig.
+
+
