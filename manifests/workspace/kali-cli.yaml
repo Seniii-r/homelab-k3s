@@ -1,0 +1,25 @@
+# Headless Kali for CLI tools. Exec in with:
+#   kubectl -n workspace exec -it deploy/kali-cli -- bash
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kali-cli
+  namespace: workspace
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: kali-cli }
+  template:
+    metadata:
+      labels:
+        app: kali-cli
+        role: attacker
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: k3s-2
+      containers:
+        - name: kali
+          image: kalilinux/kali-rolling
+          command: ["sh", "-c", "apt-get update && apt-get install -y curl nmap && sleep infinity"]
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }

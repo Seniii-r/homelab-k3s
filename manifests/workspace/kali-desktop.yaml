@@ -1,0 +1,74 @@
+# Kali browser desktop (KasmVNC). 0 replicas until `gui up`. Pinned to k3s-2.
+# Requires secret: kubectl -n workspace create secret generic kali-desktop-auth ...
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: kali-desktop-config
+  namespace: workspace
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: desktop
+  namespace: workspace
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: desktop }
+  template:
+    metadata:
+      labels:
+        app: desktop
+        role: attacker      # allowed into the lab namespace
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: k3s-2
+      containers:
+        - name: kali
+          image: lscr.io/linuxserver/kali-linux:latest
+          env:
+            - { name: PUID, value: "1000" }
+            - { name: PGID, value: "1000" }
+            - { name: TZ, value: "America/Toronto" }
+          envFrom:
+            - secretRef:
+                name: kali-desktop-auth
+          ports:
+            - containerPort: 3001   # HTTPS
+          resources:
+            requests: { cpu: 500m, memory: 2Gi }
+            limits: { memory: 6Gi }
+          volumeMounts:
+            - { name: config, mountPath: /config }
+            - { name: shm, mountPath: /dev/shm }
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: kali-desktop-config
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: desktop
+  namespace: workspace
+  annotations:
+    metallb.universe.tf/loadBalancerIPs: 192.168.0.22
+spec:
+  type: LoadBalancer
+  selector: { app: desktop }
+  ports:
+    - name: https
+      port: 3001
+      targetPort: 3001

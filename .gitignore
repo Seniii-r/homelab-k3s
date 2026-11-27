@@ -1,0 +1,15 @@
+# Never commit cluster access or secrets
+*.kubeconfig
+kubeconfig*
+k3s.yaml
+homelab.yaml
+*.token
+.env
+*.env
+secrets/
+*-secret.yaml
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/

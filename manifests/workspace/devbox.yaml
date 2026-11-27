@@ -1,0 +1,111 @@
+# Always-on SSH devbox. Home dir (/config) lives on Longhorn.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: devbox
+  namespace: workspace
+---
+# Lets the devbox scale deployments (gui up/down, lab up/down)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: deployment-scaler
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    verbs: ["get", "list", "patch", "update"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: devbox-scaler
+  namespace: workspace
+subjects:
+  - kind: ServiceAccount
+    name: devbox
+    namespace: workspace
+roleRef:
+  kind: ClusterRole
+  name: deployment-scaler
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: devbox-scaler
+  namespace: lab
+subjects:
+  - kind: ServiceAccount
+    name: devbox
+    namespace: workspace
+roleRef:
+  kind: ClusterRole
+  name: deployment-scaler
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: devbox-home
+  namespace: workspace
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devbox
+  namespace: workspace
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate   # RWO volume: old pod must stop before new one starts
+  selector:
+    matchLabels: { app: devbox }
+  template:
+    metadata:
+      labels: { app: devbox }
+    spec:
+      serviceAccountName: devbox
+      containers:
+        - name: devbox
+          image: lscr.io/linuxserver/openssh-server:latest
+          env:
+            - { name: PUID, value: "1000" }
+            - { name: PGID, value: "1000" }
+            - { name: TZ, value: "America/Toronto" }
+            - { name: USER_NAME, value: "seni" }
+            - { name: PUBLIC_KEY_URL, value: "https://github.com/<your-username>.keys" }
+            - { name: PASSWORD_ACCESS, value: "false" }
+          ports:
+            - containerPort: 2222
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+          volumeMounts:
+            - { name: home, mountPath: /config }
+      volumes:
+        - name: home
+          persistentVolumeClaim:
+            claimName: devbox-home
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: devbox
+  namespace: workspace
+  annotations:
+    metallb.universe.tf/loadBalancerIPs: 192.168.0.21
+spec:
+  type: LoadBalancer
+  selector: { app: devbox }
+  ports:
+    - name: ssh
+      port: 22
+      targetPort: 2222
