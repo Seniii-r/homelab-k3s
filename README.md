@@ -14,13 +14,12 @@ Three wired machines in my basement turned into one highly available **k3s** clu
 | 4. Storage (Longhorn) | [docs/04-storage.md](docs/04-storage.md) | ⬜ Not started |
 | 5. Workloads (devbox, desktop, lab) | [docs/05-workloads.md](docs/05-workloads.md) | ⬜ Not started |
 
-Update the status column as you go (⬜ Not started → 🟨 In progress → ✅ Done).
 
 ## Stack
 
 | Layer | Choice | Why |
 |---|---|---|
-| OS | Ubuntu Server 24.04 LTS (minimized) | LTS support, small footprint |
+| OS | Ubuntu Server 26.04 LTS (minimized) | LTS support, small footprint |
 | Orchestration | k3s, 3 HA servers, embedded etcd | Lightweight; survives 1 node loss |
 | API endpoint | kube-vip (VIP `192.168.0.10`) | One API address that floats between nodes |
 | App endpoints | MetalLB (`192.168.0.20–29`) + Traefik | LoadBalancer IPs on bare metal |
@@ -39,7 +38,7 @@ More detail on each choice: [docs/decisions.md](docs/decisions.md).
 | k3s-2 | Dell Latitude 7340 | i7 / 16 GB | Server + main worker (GUI desktop, Kali) |
 | k3s-3 | Dell Latitude 5410 | i5 / 8 GB | Server + light worker |
 
-All wired: Netgear 16-port switch → TP-Link AXE5400. The 7340 uses a USB-C Ethernet adapter. ~32 GB RAM total, ~35 W at idle.
+All wired:  16-port switch → ~32 GB RAM total, ~35 W at idle.
 
 ## Network plan
 
