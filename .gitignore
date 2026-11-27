@@ -13,3 +13,6 @@ secrets/
 .DS_Store
 Thumbs.db
 .vscode/
+
+#other
+docs/decisions.md

@@ -1,0 +1,7 @@
+cluster-init: true
+token: <REDACTED>
+tls-san:
+  - 192.168.0.10
+disable:
+  - servicelb
+flannel-iface: lan0

@@ -31,3 +31,15 @@ Short records of why each choice was made. Add a new entry when something change
 
 ### 007 — Clip pipeline dropped
 **Why:** out of scope for this build.
+
+### 008: k3s configured via config.yaml, not CLI flags
+**Date:** 2026-11-27
+**Decision:** All k3s server settings live in `/etc/rancher/k3s/config.yaml`; the install is a bare `curl -sfL https://get.k3s.io | sh -`.
+**Why:** Readable, survives reinstalls/upgrades, and can be versioned in `manifests/k3s/` with the token redacted. Flags baked into the systemd unit are easy to lose.
+**Trade-off:** One more file to manage per node.
+
+### 009: Secondary servers join via the VIP, not k3s-1's IP
+**Date:** 2026-11-27
+**Decision:** k3s-2/k3s-3 use `server: https://192.168.0.10:6443`.
+**Why:** Joining (or re-joining after a rebuild) doesn't depend on k3s-1 being up. Requires the VIP in `tls-san`.
+**Supersedes:** vision doc's `--server https://192.168.0.11:6443`.
