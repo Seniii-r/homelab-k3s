@@ -1,6 +1,6 @@
 # Phase 1 — OS and BIOS
 
-**Goal:** three machines running Ubuntu Server 24.04, reachable by SSH key at fixed IPs.
+**Goal:** three machines running Ubuntu Server 26.04, reachable by SSH key at fixed IPs.
 **Needs:** the three machines, a USB stick, the router admin page.
 **Time:** ~1–2 hours.
 
@@ -31,9 +31,9 @@ Enter BIOS with **F2** at the Dell logo.
 
 > 📸 Screenshot each changed BIOS page and drop it in `docs/images/` — BIOS menus are easy to forget.
 
-## 1.3 Install Ubuntu Server 24.04
+## 1.3 Install Ubuntu Server 26.04
 
-1. Write the Ubuntu Server 24.04 LTS ISO to a USB stick (Rufus or balenaEtcher).
+1. Write the Ubuntu Server 26.04 LTS ISO to a USB stick (Rufus or balenaEtcher).
 2. Boot from USB (**F12** for the one-time boot menu).
 3. Installer choices:
    - Installation type: **Ubuntu Server (minimized)**
