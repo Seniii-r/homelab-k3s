@@ -81,4 +81,20 @@ While you're there, **disable key expiry** on all three nodes so they don't drop
 
 ## Notes / problems hit
 
+### MetalLB
+
+1. Install (pinned version):
+   ```powershell
+   kubectl apply -f https://raw.githubusercontent.com/metallb/metallb/<version>/config/manifests/metallb-native.yaml
+   kubectl wait -n metallb-system --for=condition=ready pod --selector=app=metallb --timeout=120s
+   ```
+2. Pool + L2 advertisement on `lan0`: `kubectl apply -f manifests/metallb/pool.yaml`
+3. Pin Traefik to .20: `kubectl apply -f manifests/k3s/traefik-config.yaml`
+4. Test:
+   ```powershell
+   kubectl create deployment nginx-test --image=nginx
+   kubectl expose deployment nginx-test --type=LoadBalancer --port=80
+   kubectl get svc nginx-test    # expect 192.168.0.21
+   ```
+
 <!-- -->
