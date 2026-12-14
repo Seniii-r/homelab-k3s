@@ -8,11 +8,17 @@ Three wired machines in my basement turned into one highly available **k3s** clu
 
 | Phase | Guide | Status |
 |---|---|---|
-| 1. OS and BIOS | [docs/01-os-and-bios.md](docs/01-os-and-bios.md) | ⬜ Not started |
-| 2. k3s HA control plane | [docs/02-k3s-ha.md](docs/02-k3s-ha.md) | ⬜ Not started |
-| 3. Networking (MetalLB + Tailscale) | [docs/03-networking.md](docs/03-networking.md) | ⬜ Not started |
+| 1. OS and BIOS | [docs/01-os-and-bios.md](docs/01-os-and-bios.md) | ✅ Done |
+| 2. k3s HA control plane | [docs/02-k3s-ha.md](docs/02-k3s-ha.md) | ✅ Done |
+| 3. Networking (MetalLB + Tailscale) | [docs/03-networking.md](docs/03-networking.md) | 🟨 MetalLB and Traefik done, Tailscale subnet routing next |
 | 4. Storage (Longhorn) | [docs/04-storage.md](docs/04-storage.md) | ⬜ Not started |
 | 5. Workloads (devbox, desktop, lab) | [docs/05-workloads.md](docs/05-workloads.md) | ⬜ Not started |
+
+## Coming next
+
+- Tailscale subnet routing on k3s-1 and k3s-2, with k3s-2 as the backup router (Phase 3.5)
+- A write-up on how Tailscale connects to this network through NAT: what STUN reports, when hole punching gives a direct path, and when traffic falls back to DERP, with packet captures
+- Bug-report style entries in [docs/troubleshooting.md](docs/troubleshooting.md) for real problems hit during the build
 
 
 ## Stack
