@@ -41,7 +41,7 @@
    ```
 2. Generate the DaemonSet with a pinned version:
    ```bash
-   export KVVERSION=<version>
+   export KVVERSION=v1.3.2
    sudo k3s ctr image pull ghcr.io/kube-vip/kube-vip:$KVVERSION
    sudo k3s ctr run --rm --net-host ghcr.io/kube-vip/kube-vip:$KVVERSION vip /kube-vip manifest daemonset \
      --interface lan0 --address 192.168.0.10 --inCluster --taint \

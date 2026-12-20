@@ -14,6 +14,12 @@ Three wired machines in my basement turned into one highly available **k3s** clu
 | 4. Storage (Longhorn) | [docs/04-storage.md](docs/04-storage.md) | ✅ Done |
 | 5. Workloads (devbox, desktop, lab) | [docs/05-workloads.md](docs/05-workloads.md) | 🟨 Next |
 
+## Coming next
+
+- Phase 5: devbox (SSH from anywhere, home on Longhorn), Kali desktop on demand, isolated pentest lab
+- A write-up on how Tailscale connects to this network through NAT: what STUN reports, when hole punching gives a direct path, and when traffic falls back to DERP, with packet captures
+- Bug-report style entries in [docs/troubleshooting.md](docs/troubleshooting.md) for real problems hit during the build
+
 
 ## Stack
 

@@ -11,7 +11,7 @@
 ## 3.1 Install MetalLB (pinned version)
 
 ```powershell
-kubectl apply -f https://raw.githubusercontent.com/metallb/metallb/<version>/config/manifests/metallb-native.yaml
+kubectl apply -f https://raw.githubusercontent.com/metallb/metallb/v0.16.2/config/manifests/metallb-native.yaml
 kubectl wait -n metallb-system --for=condition=ready pod --selector=app=metallb --timeout=120s
 kubectl get pods -n metallb-system -o wide     # 1 controller + 3 speakers
 ```
@@ -80,7 +80,7 @@ Admin console → **Machines**:
 
 ### 2026-12-01: MetalLB live
 
-- Installed MetalLB (native manifest). Pool `192.168.0.20–29`, L2 announcements restricted to `lan0`.
+- Installed MetalLB v0.16.2 (native manifest). Pool `192.168.0.20–29`, L2 announcements restricted to `lan0`.
 - Traefik immediately took 192.168.0.20 (it had been `<pending>` since servicelb was disabled). Pinned via HelmChartConfig annotation.
 - Test nginx deployment got .21 and loads in the browser.
 
