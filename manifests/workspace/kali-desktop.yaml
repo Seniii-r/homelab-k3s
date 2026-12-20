@@ -46,6 +46,7 @@ spec:
         app: desktop
         role: attacker      # allowed into the lab namespace
     spec:
+      automountServiceAccountToken: false   # attacker pods never get a Kubernetes API credential
       nodeSelector:
         kubernetes.io/hostname: k3s-2
       containers:

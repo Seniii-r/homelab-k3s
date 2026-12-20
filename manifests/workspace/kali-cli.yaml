@@ -15,6 +15,7 @@ spec:
         app: kali-cli
         role: attacker
     spec:
+      automountServiceAccountToken: false   # attacker pods never get a Kubernetes API credential
       nodeSelector:
         kubernetes.io/hostname: k3s-2
       containers:
