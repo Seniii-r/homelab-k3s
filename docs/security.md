@@ -11,7 +11,9 @@
 | Admin UIs | Longhorn UI has no login: port-forward only, never a MetalLB IP | [Phase 4.5](04-storage.md#45-longhorn-ui) |
 | Updates | `unattended-upgrades` for security patches | Phase 1.6 |
 | Secrets | k3s token, kubeconfig, desktop password kept out of Git | `.gitignore` |
-| Lab | Default-deny NetworkPolicy; targets ClusterIP only | [Phase 5.4](05-workloads.md#54-pentest-lab) |
+| Lab | Default-deny NetworkPolicy; targets ClusterIP only; targets can't reach LAN or internet (tested) | [Phase 5.4](05-workloads.md#54-pentest-lab) |
+| Devbox | Key-only SSH (key from a Secret); ServiceAccount can only scale/watch in `workspace` and `lab` | [Phase 5.2](05-workloads.md#52-devbox-always-on) |
+| Kali pods | No ServiceAccount token; desktop has AppArmor unconfined (decision 015), no extra capabilities, off by default | [Phase 5.3](05-workloads.md#53-kali-desktop-on-demand) |
 
 ## Device health
 
@@ -38,3 +40,4 @@ Running all three 24/7 draws ~35 W (≈ $3–4/month).
 | 2026-11-27 | SSH passwords off on all nodes | Key login verified first |
 | 2026-12-15 | Tailscale remote access | No port forwards; node key expiry disabled |
 | 2026-12-15 | Pending apt updates | 9–12 security updates showing at login; run `apt full-upgrade` node by node |
+| 2026-12-20 | Phase 5 hardening | Attacker pods without API token; lab isolation tests passed |

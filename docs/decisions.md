@@ -73,3 +73,13 @@ Short records of why each choice was made. Add a new entry when something change
 **Decision:** `appArmorProfile: Unconfined` on the `desktop` container only, staying on the image's default Wayland session. Not privileged, no added capabilities, no GPU, seccomp left at the cluster default (off).
 **Why:** KDE Plasma 6 never finishes starting under containerd's default AppArmor profile (black screen, see troubleshooting). Lifting AppArmor fixed it on its own; seccomp made no difference. The alternative, swapping to an XFCE webtop, would mean losing the Kali image.
 **Trade-off:** One less layer between the desktop and the k3s-2 host. It's acceptable because the desktop is off by default (0 replicas), runs as UID 1000, and has no extra capabilities or host mounts. A tighter option for later: write a custom AppArmor profile from the `DENIED` lines on k3s-2 and use `type: Localhost`.
+
+### 016: Attacker pods get no Kubernetes API token
+**Date:** 2026-12-20
+**Decision:** `automountServiceAccountToken: false` on `desktop` and `kali-cli`.
+**Why:** Nothing in Kali needs the cluster API. Without the token, a tool or exploit run from Kali can't use a cluster credential.
+
+### 017: Devbox ServiceAccount limited to scaling in workspace and lab
+**Date:** 2026-12-20
+**Decision:** a `deployment-scaler` ClusterRole (deployments get/list/watch/patch/update, pods get/list/watch) bound only in `workspace` and `lab` via RoleBindings. No `exec`, no nodes, no other namespaces.
+**Why:** the devbox is reachable over SSH from the LAN and tailnet; if it's compromised, the blast radius is starting and stopping workloads, not the cluster.

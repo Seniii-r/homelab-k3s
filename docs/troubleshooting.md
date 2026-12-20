@@ -116,3 +116,28 @@ spec:
 **Symptom:** `nmap` in Konsole prints `/usr/bin/nmap: 8: exec: /usr/lib/nmap/nmap: Operation not permitted`.
 **Cause:** Kali ships nmap with file capabilities `cap_net_bind_service,cap_net_admin,cap_net_raw=eip`. The container's capability set has `NET_RAW` but not `NET_ADMIN`, and the kernel won't run a file that asks for a capability the container can't grant (`getcap /usr/lib/nmap/nmap`, `grep CapBnd /proc/1/status`).
 **Fix:** Drop `cap_net_admin` from the file at every start: ConfigMap `kali-desktop-init` with `10-nmap-caps.sh` (`setcap cap_net_raw,cap_net_bind_service=eip /usr/lib/nmap/nmap`), mounted at `/custom-cont-init.d` with mode 0755 (linuxserver runs it as root before the desktop). SYN scans and OS detection only need `NET_RAW`. No capabilities added to the pod. Check: `kubectl -n workspace logs deploy/desktop | grep custom-init`.
+
+### Devbox: kubectl "connection to the server localhost:8080 was refused"
+**Phase:** 5 · **Date:** 2026-12-20
+**Cause:** kubectl finds the in-cluster API via `KUBERNETES_SERVICE_HOST/PORT`, which Kubernetes sets on the container, but sshd starts each login with a clean environment.
+**Fix:** `export KUBERNETES_SERVICE_HOST=kubernetes.default.svc KUBERNETES_SERVICE_PORT=443` in `~/.bashrc`.
+
+### Devbox: "kubectl: command not found" after logging back in
+**Phase:** 5 · **Date:** 2026-12-20
+**Cause:** SSH starts a login shell, which reads `~/.profile`, not `~/.bashrc`, so `~/bin` wasn't on `PATH`.
+**Fix:** `echo '[ -f ~/.bashrc ] && . ~/.bashrc' >> ~/.profile`. Remove duplicate `.bashrc` lines with `awk '!seen[$0]++'`.
+
+### Devbox: "cannot watch resource pods"
+**Phase:** 5 · **Date:** 2026-12-20
+**Cause:** RBAC verbs are separate; the role had `get`/`list` but not `watch`, which `kubectl get -w` needs.
+**Fix:** add `watch` to the `deployment-scaler` ClusterRole for pods and deployments.
+
+### "lab up": error: no objects passed to scale
+**Phase:** 5 · **Date:** 2026-12-20
+**Cause:** `lab up` scales every Deployment in `lab`; the targets hadn't been applied yet.
+**Fix:** apply `manifests/lab/networkpolicy.yaml` then `targets.yaml` from the PC first.
+
+### Desktop disappears after kubectl apply
+**Phase:** 5 · **Date:** 2026-12-20
+**Cause:** the manifest says `replicas: 0`; `apply` makes the cluster match the file, undoing `gui up`.
+**Fix:** after any apply, `gui up` or `kubectl -n workspace scale deploy/desktop --replicas=1`.

@@ -21,35 +21,56 @@ kubectl apply -f manifests/namespaces.yaml
 
 ## 5.2 Devbox (always on)
 
-An SSH box (`linuxserver/openssh-server`) with its home on a Longhorn volume, so it survives a node failure. Its ServiceAccount is allowed to scale deployments in `workspace` and `lab` — that's what powers the `gui` / `lab` aliases.
+An SSH box (`linuxserver/openssh-server`, Alpine) with its home (`/config`) on a 10Gi Longhorn volume, so it survives a node failure. Its ServiceAccount may only get/list/watch/scale Deployments and get/list/watch pods in `workspace` and `lab`; that powers the `gui` / `lab` aliases. Everything else (nodes, `exec`, other namespaces) is `Forbidden` on purpose.
 
-1. Edit [`manifests/workspace/devbox.yaml`](../manifests/workspace/devbox.yaml) and set `PUBLIC_KEY_URL` to `https://github.com/<your-username>.keys`.
+1. Put your public key in a Secret (the image writes it to `authorized_keys`):
+
+```powershell
+kubectl -n workspace create secret generic devbox-ssh-key --from-file=PUBLIC_KEY=$HOME\.ssh\For_kube_laptops.pub
+```
+
 2. Apply:
 
-```bash
+```powershell
 kubectl apply -f manifests/workspace/devbox.yaml
-kubectl -n workspace get svc devbox     # EXTERNAL-IP 192.168.0.21
+kubectl -n workspace get pvc,pods,svc     # PVC Bound, pod Running, EXTERNAL-IP 192.168.0.21
 ```
 
-3. Connect:
+3. Add to `~/.ssh/config` on the PC, then `ssh devbox`:
 
-```bash
-ssh -p 22 seni@192.168.0.21
+```
+Host devbox
+    HostName 192.168.0.21
+    User seni
+    IdentityFile ~/.ssh/For_kube_laptops
+    IdentitiesOnly yes
 ```
 
-4. Inside the devbox, install kubectl into your home (persists on the volume) and load the aliases:
+4. Inside the devbox (only `/config` persists; tools go in `~/bin`):
 
 ```bash
 mkdir -p ~/bin
 curl -Lo ~/bin/kubectl "https://dl.k8s.io/release/$(curl -Ls https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
 chmod +x ~/bin/kubectl
-# copy scripts/aliases.sh from this repo to ~/.aliases.sh, then:
+curl -sLo ~/.aliases.sh https://raw.githubusercontent.com/Seniii-r/homelab-k3s/main/scripts/aliases.sh
 echo 'export PATH=$HOME/bin:$PATH; source ~/.aliases.sh' >> ~/.bashrc
+echo 'export KUBERNETES_SERVICE_HOST=kubernetes.default.svc KUBERNETES_SERVICE_PORT=443' >> ~/.bashrc
+echo '[ -f ~/.bashrc ] && . ~/.bashrc' >> ~/.profile
 ```
 
-kubectl picks up the pod's ServiceAccount automatically — no kubeconfig needed.
+- SSH starts a **login** shell, which reads `~/.profile`, not `~/.bashrc`; the last line makes it load `.bashrc`.
+- sshd gives each login a clean environment, so the pod's `KUBERNETES_SERVICE_*` variables are missing and kubectl falls back to `localhost:8080`. Setting them puts kubectl in in-cluster mode (ServiceAccount token, default namespace `workspace`).
 
-**VS Code:** Remote-SSH → add host `seni@192.168.0.21`.
+5. Check (fresh login):
+
+```bash
+which kubectl            # /config/bin/kubectl
+kubectl get deploy       # devbox
+kubectl -n lab get deploy
+kubectl get nodes        # Forbidden (least privilege working)
+```
+
+**VS Code:** Remote-SSH → host `devbox`.
 
 ## 5.3 Kali desktop (on demand)
 
@@ -84,49 +105,56 @@ kubectl -n workspace exec deploy/desktop -- ps -eo etime,pcpu,rss,comm --sort=-r
 
 ## 5.4 Pentest lab
 
-```bash
-kubectl apply -f manifests/lab/targets.yaml
+Policy first, so the targets are never reachable without it:
+
+```powershell
 kubectl apply -f manifests/lab/networkpolicy.yaml
+kubectl apply -f manifests/lab/targets.yaml
+kubectl -n lab get deploy,svc,networkpolicy   # 3 deploys at 0/0, 3 ClusterIP services, 3 policies
 ```
 
-Targets are `ClusterIP` only — no LoadBalancer IP, no ingress. The NetworkPolicy:
+Targets are `ClusterIP` only: no LoadBalancer IP, no ingress. The NetworkPolicies (enforced by k3s's kube-router):
 
-- denies all traffic in `lab` by default,
-- allows ingress **only** from pods labelled `role: attacker` in `workspace`,
-- allows egress **only** to other pods in `lab`.
+- deny all traffic in `lab` by default,
+- allow ingress **only** from pods labelled `role: attacker` in `workspace` (desktop and kali-cli),
+- allow egress **only** to other pods in `lab`.
 
-From the devbox: `lab up` to start targets, `lab down` to stop.
+Both Kali Deployments set `automountServiceAccountToken: false`, so nothing run from Kali holds a Kubernetes API credential ([decision 016](decisions.md)).
 
-Target addresses (from Kali):
+From the devbox: `lab up` to start targets (first start pulls three images, a few minutes), `lab down` to stop.
 
-| Target | URL |
+| Target | URL (from Kali) |
 |---|---|
-| DVWA | `http://dvwa.lab.svc.cluster.local` |
+| DVWA | `http://dvwa.lab.svc.cluster.local` (login `admin` / `password`, then **Create / Reset Database**) |
 | Juice Shop | `http://juice-shop.lab.svc.cluster.local:3000` |
 | WebGoat | `http://webgoat.lab.svc.cluster.local:8080/WebGoat` |
 
 ## 5.5 Verify the isolation
 
-From the **Kali** pod (should work):
+**a) Attacker → target** (should work):
 
-```bash
+```powershell
 kubectl -n workspace exec deploy/kali-cli -- curl -s -o /dev/null -w '%{http_code}\n' http://dvwa.lab.svc.cluster.local
-# → 200 or 302
+# → 302
 ```
 
-From the **devbox** (should fail — it isn't labelled attacker):
+**b) Devbox → target** (should fail; not labelled attacker):
 
 ```bash
 curl -m 5 http://dvwa.lab.svc.cluster.local
-# → timeout
+# → Could not connect (kube-router rejects, so it fails at once rather than timing out)
 ```
 
-From a **target** out to the internet (should fail):
+**c) Target → internet and LAN** (should fail). DVWA has no curl, so use bash's `/dev/tcp`; IPs avoid DNS:
 
-```bash
-kubectl -n lab exec deploy/dvwa -- curl -m 5 https://example.com   # use wget if the image lacks curl
-# → timeout
+```powershell
+kubectl -n lab exec deploy/dvwa -- timeout 5 bash -c 'echo > /dev/tcp/1.1.1.1/443'
+echo "internet exit code: $LASTEXITCODE"     # non-zero
+kubectl -n lab exec deploy/dvwa -- timeout 5 bash -c 'echo > /dev/tcp/192.168.0.11/22'
+echo "LAN exit code: $LASTEXITCODE"          # non-zero
 ```
+
+**d)** From the Kali desktop's Firefox, DVWA loads.
 
 ## ✅ Done when
 
@@ -156,3 +184,21 @@ ELAPSED %CPU   RSS COMMAND
 ```
 
 Wayland (the image default) works once AppArmor is fixed, so the `PIXELFLUX_WAYLAND=false` and `SELKIES_DEBUG` test settings were removed. The exact AppArmor rule that KDE trips wasn't identified; on k3s-2, `sudo journalctl -k | grep DENIED` while the desktop starts would show it.
+
+
+**2026-12-20: Devbox up (5.2).** PVC Bound, `192.168.0.21`, key-only SSH. kubectl needed two fixes (login shell skips `.bashrc`; SSH sessions lack `KUBERNETES_SERVICE_*`), and the role needed `watch` for `-w`. Least privilege confirmed:
+
+```
+$ kubectl get nodes
+Error from server (Forbidden): nodes is forbidden: User "system:serviceaccount:workspace:devbox" cannot list resource "nodes" ...
+```
+
+**2026-12-20: Lab up, isolation verified (5.4–5.5).**
+
+```
+a) kali-cli -> dvwa:            302
+b) devbox -> dvwa:              curl: (7) Failed to connect to dvwa.lab.svc.cluster.local:80 after 227 ms
+c) dvwa -> 1.1.1.1:443:         Connection refused, exit code 1
+   dvwa -> 192.168.0.11:22:     Connection refused, exit code 1
+d) DVWA setup page loads in Firefox inside the Kali desktop
+```

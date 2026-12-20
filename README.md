@@ -12,7 +12,7 @@ Three wired machines in my basement turned into one highly available **k3s** clu
 | 2. k3s HA control plane | [docs/02-k3s-ha.md](docs/02-k3s-ha.md) | ✅ Done |
 | 3. Networking (MetalLB + Tailscale) | [docs/03-networking.md](docs/03-networking.md) | ✅ Done |
 | 4. Storage (Longhorn) | [docs/04-storage.md](docs/04-storage.md) | ✅ Done |
-| 5. Workloads (devbox, desktop, lab) | [docs/05-workloads.md](docs/05-workloads.md) | 🟨 Next |
+| 5. Workloads (devbox, desktop, lab) | [docs/05-workloads.md](docs/05-workloads.md) | 🟨 Built and tested; off-site SSH check left |
 
 ## Coming next
 
