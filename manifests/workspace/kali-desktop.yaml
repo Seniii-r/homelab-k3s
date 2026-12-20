@@ -1,4 +1,4 @@
-# Kali browser desktop (KasmVNC). 0 replicas until `gui up`. Pinned to k3s-2.
+# Kali browser desktop (KDE Plasma over Selkies). 0 replicas until `gui up`. Pinned to k3s-2.
 # Requires secret: kubectl -n workspace create secret generic kali-desktop-auth ...
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -41,6 +41,13 @@ spec:
           envFrom:
             - secretRef:
                 name: kali-desktop-auth
+          securityContext:
+            # KDE Plasma 6 never finishes starting under containerd's default AppArmor
+            # profile (cri-containerd.apparmor.d): kded6 exits silently, plasma_session
+            # waits for it forever, and kwin/plasmashell never start (black screen).
+            # Unconfined AppArmor only; still not privileged, no added capabilities.
+            # See docs/decisions.md and docs/troubleshooting.md (Phase 5).
+            appArmorProfile: { type: Unconfined }
           ports:
             - containerPort: 3001   # HTTPS
           resources:
@@ -64,7 +71,7 @@ metadata:
   name: desktop
   namespace: workspace
   annotations:
-    metallb.universe.tf/loadBalancerIPs: 192.168.0.22
+    metallb.io/loadBalancerIPs: 192.168.0.22
 spec:
   type: LoadBalancer
   selector: { app: desktop }

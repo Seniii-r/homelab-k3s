@@ -104,3 +104,9 @@ spec:
 **Phase:** 4 · **Date:** 2026-12-15
 **Cause:** `nfs-common` installs userspace tools only; Longhorn's checker wants the `nfs` kernel module loaded (RWX volumes).
 **Fix:** Add `nfs` to `/etc/modules-load.d/longhorn.conf`; `sudo modprobe -a iscsi_tcp dm_crypt nfs`.
+
+### Kali desktop black screen: Plasma never starts
+**Phase:** 5 · **Date:** 2026-12-20
+**Symptom:** Browser at `https://192.168.0.22:3001` connects and logs in, then shows "Waiting for stream..." (Wayland), a black screen with a cursor, or the KDE splash followed by black (X11). Inside the pod `kded6`/`kcminit_startup` sit at 0% CPU or vanish, and there's no `plasmashell` or `kwin`. Nothing useful in `kubectl logs`: the image sends KDE's output to `/dev/null`.
+**Cause:** containerd's default AppArmor profile (`cri-containerd.apparmor.d`), which Kubernetes applies on Ubuntu hosts. `kded6` exits silently under it, and `plasma_session` waits for kded forever, so the window manager and shell never start. Not the GPU, the network, `/dev/shm`, memory or stale config. `docker run` (what linuxserver tests with) uses a different profile, which is why it works there.
+**Fix:** In `manifests/workspace/kali-desktop.yaml`, under the container: `securityContext: { appArmorProfile: { type: Unconfined } }`. Apply, then `kubectl -n workspace scale deploy/desktop --replicas=1` (apply resets it to 0). Check with `cat /proc/1/attr/current` in the pod (should say `unconfined`) and look for `plasmashell` + `kwin_wayland` in `ps`. To see KDE's own errors when debugging, run a second session by hand on a spare display (`Xvfb :5` + `DISPLAY=:5 dbus-launch --exit-with-session startplasma-x11 > /tmp/plasma.log 2>&1`) as user `abc` (`s6-setuidgid abc`).

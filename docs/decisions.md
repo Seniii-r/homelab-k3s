@@ -67,3 +67,9 @@ Short records of why each choice was made. Add a new entry when something change
 ### 014: multipathd disabled instead of blacklisted
 **Date:** 2026-12-15
 **Why:** Single local disk per node, no SAN, so multipathd has nothing to do; turning it (and its socket) off is simpler than maintaining a blacklist.
+
+### 015: Kali desktop runs with AppArmor unconfined
+**Date:** 2026-12-20
+**Decision:** `appArmorProfile: Unconfined` on the `desktop` container only, staying on the image's default Wayland session. Not privileged, no added capabilities, no GPU, seccomp left at the cluster default (off).
+**Why:** KDE Plasma 6 never finishes starting under containerd's default AppArmor profile (black screen, see troubleshooting). Lifting AppArmor fixed it on its own; seccomp made no difference. The alternative, swapping to an XFCE webtop, would mean losing the Kali image.
+**Trade-off:** One less layer between the desktop and the k3s-2 host. It's acceptable because the desktop is off by default (0 replicas), runs as UID 1000, and has no extra capabilities or host mounts. A tighter option for later: write a custom AppArmor profile from the `DENIED` lines on k3s-2 and use `type: Localhost`.
