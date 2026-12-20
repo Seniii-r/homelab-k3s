@@ -55,7 +55,7 @@ kubectl picks up the pod's ServiceAccount automatically — no kubeconfig needed
 
 Browser desktop: `lscr.io/linuxserver/kali-linux` (KDE Plasma 6, streamed by Selkies), pinned to k3s-2, **0 replicas by default**. No GPU: Plasma renders in software and Selkies encodes with x264, so expect some CPU use while a browser is connected.
 
-The container runs with **AppArmor unconfined** (`securityContext.appArmorProfile: Unconfined`). Under containerd's default profile Plasma never finishes starting and the browser shows a black screen (see [troubleshooting](troubleshooting.md#kali-desktop-black-screen-plasma-never-starts) and [decision 015](decisions.md)). It's still not privileged and has no extra capabilities.
+The container runs with **AppArmor unconfined** (`securityContext.appArmorProfile: Unconfined`). Under containerd's default profile Plasma never finishes starting and the browser shows a black screen (see [troubleshooting](troubleshooting.md#kali-desktop-black-screen-plasma-never-starts) and [decision 015](decisions.md)). It's still not privileged and has no extra capabilities. A small start-up script (ConfigMap `kali-desktop-init`, run from `/custom-cont-init.d`) removes `cap_net_admin` from nmap's file capabilities so nmap runs without adding `NET_ADMIN` to the pod ([troubleshooting](troubleshooting.md#nmap-in-the-kali-desktop-operation-not-permitted)).
 
 1. Create the login secret (don't commit the password):
 

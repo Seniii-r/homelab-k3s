@@ -12,6 +12,23 @@ spec:
     requests:
       storage: 20Gi
 ---
+# Runs as root at every container start (linuxserver custom-cont-init.d), before the desktop.
+# Kali ships nmap with file caps net_admin+net_raw+net_bind_service. NET_ADMIN isn't in the
+# container's capability set, so exec fails with "Operation not permitted". Drop it from the
+# file caps: raw-socket scans (-sS, OS detection) only need NET_RAW, which the pod already has.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kali-desktop-init
+  namespace: workspace
+data:
+  10-nmap-caps.sh: |
+    #!/bin/bash
+    if [ -x /usr/lib/nmap/nmap ]; then
+      setcap cap_net_raw,cap_net_bind_service=eip /usr/lib/nmap/nmap \
+        && echo "nmap file caps: $(getcap /usr/lib/nmap/nmap)"
+    fi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -56,6 +73,7 @@ spec:
           volumeMounts:
             - { name: config, mountPath: /config }
             - { name: shm, mountPath: /dev/shm }
+            - { name: init, mountPath: /custom-cont-init.d, readOnly: true }
       volumes:
         - name: config
           persistentVolumeClaim:
@@ -64,6 +82,10 @@ spec:
           emptyDir:
             medium: Memory
             sizeLimit: 1Gi
+        - name: init
+          configMap:
+            name: kali-desktop-init
+            defaultMode: 0755
 ---
 apiVersion: v1
 kind: Service
