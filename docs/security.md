@@ -6,9 +6,10 @@
 
 | Area | Setting | Where it's set |
 |---|---|---|
-| SSH | Keys only (imported from GitHub), password auth off | [Phase 1.5](01-os-and-bios.md#15-basic-hardening-all-nodes) |
-| Exposure | No router port forwards; remote only via Tailscale | [Phase 3.5](03-networking.md#35-tailscale-on-all-three-nodes) |
-| Updates | `unattended-upgrades` for security patches | Phase 1.5 |
+| SSH | ed25519 key (passphrase, ssh-agent), password + keyboard-interactive auth off via `00-hardening.conf` | [Phase 1.6](01-os-and-bios.md#16-ssh-keys-and-hardening-all-nodes) |
+| Exposure | No router port forwards; remote only via Tailscale. Node key expiry off, subnet routes need admin approval | [Phase 3.5](03-networking.md#35-tailscale-on-all-three-nodes) |
+| Admin UIs | Longhorn UI has no login: port-forward only, never a MetalLB IP | [Phase 4.5](04-storage.md#45-longhorn-ui) |
+| Updates | `unattended-upgrades` for security patches | Phase 1.6 |
 | Secrets | k3s token, kubeconfig, desktop password kept out of Git | `.gitignore` |
 | Lab | Default-deny NetworkPolicy; targets ClusterIP only | [Phase 5.4](05-workloads.md#54-pentest-lab) |
 
@@ -24,8 +25,16 @@ Running all three 24/7 draws ~35 W (≈ $3–4/month).
 | Dust / heat | Rack is beside the furnace: blow out fans every few months; nothing stacked on closed laptops |
 | Disks | SSD only (etcd writes constantly) |
 
+## After any k3s upgrade
+
+- [ ] `kubectl get storageclass`: only `longhorn` is (default)
+- [ ] CoreDNS replicas = 2
+- [ ] `apt policy open-iscsi`: not 2.1.12
+
 ## Maintenance log
 
 | Date | What | Notes |
 |---|---|---|
-| | | |
+| 2026-11-27 | SSH passwords off on all nodes | Key login verified first |
+| 2026-12-15 | Tailscale remote access | No port forwards; node key expiry disabled |
+| 2026-12-15 | Pending apt updates | 9–12 security updates showing at login; run `apt full-upgrade` node by node |

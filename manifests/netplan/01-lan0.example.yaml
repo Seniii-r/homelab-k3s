@@ -1,0 +1,9 @@
+# /etc/netplan/01-lan0.yaml on each node (chmod 600). Use that node's wired MAC.
+network:
+  version: 2
+  ethernets:
+    lan0:
+      match:
+        macaddress: "xx:xx:xx:xx:xx:xx"
+      set-name: lan0
+      dhcp4: true

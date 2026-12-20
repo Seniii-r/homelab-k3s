@@ -43,3 +43,27 @@ Short records of why each choice was made. Add a new entry when something change
 **Decision:** k3s-2/k3s-3 use `server: https://192.168.0.10:6443`.
 **Why:** Joining (or re-joining after a rebuild) doesn't depend on k3s-1 being up. Requires the VIP in `tls-san`.
 **Supersedes:** vision doc's `--server https://192.168.0.11:6443`.
+
+### 010: Traefik pinned to 192.168.0.20 via MetalLB annotation
+**Date:** 2026-12-01
+**Decision:** HelmChartConfig ([`manifests/k3s/traefik-config.yaml`](../manifests/k3s/traefik-config.yaml)) sets `metallb.io/loadBalancerIPs: 192.168.0.20` on the Traefik Service.
+**Why:** .20 is the cluster's single web entry point. Without pinning, the IP depends on which Service MetalLB sees first, so a reinstall could move it and break every URL.
+
+### 011: Two Tailscale subnet routers, nodes don't accept routes
+**Date:** 2026-12-15
+**Decision:** k3s-1 and k3s-2 both advertise 192.168.0.0/24; k3s-3 is a plain node. No node runs `--accept-routes`.
+**Why:** Two routers give automatic failover for remote access. Accepting routes on machines already on the LAN would send local traffic through the tunnel (routing loop).
+
+### 012: Longhorn force-deletes pods on dead nodes
+**Date:** 2026-12-20
+**Decision:** `nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod`.
+**Why:** By default, pods on a dead node stay stuck Terminating and keep holding their RWO volume, so replacements never start, which defeats HA storage.
+
+### 013: Longhorn is the only default StorageClass; CoreDNS runs 2 replicas
+**Date:** 2026-12-15
+**Why:** `local-path` is a folder on one node with no replicas, so its data dies with the node. One CoreDNS replica means a cluster-wide DNS outage if its node dies.
+**Trade-off:** k3s manages both; an upgrade can reset them (post-upgrade checklist in [security.md](security.md)).
+
+### 014: multipathd disabled instead of blacklisted
+**Date:** 2026-12-15
+**Why:** Single local disk per node, no SAN, so multipathd has nothing to do; turning it (and its socket) off is simpler than maintaining a blacklist.

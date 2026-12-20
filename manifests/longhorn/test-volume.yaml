@@ -1,27 +1,33 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: vol-test
+  name: lh-test
 spec:
   accessModes: [ReadWriteOnce]
-  storageClassName: longhorn
   resources:
     requests:
       storage: 1Gi
 ---
-apiVersion: v1
-kind: Pod
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: vol-test
+  name: lh-test
 spec:
-  containers:
-    - name: busybox
-      image: busybox
-      command: ["sleep", "infinity"]
-      volumeMounts:
+  replicas: 1
+  selector:
+    matchLabels: {app: lh-test}
+  template:
+    metadata:
+      labels: {app: lh-test}
+    spec:
+      containers:
+        - name: app
+          image: busybox
+          command: ["sleep", "infinity"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
         - name: data
-          mountPath: /data
-  volumes:
-    - name: data
-      persistentVolumeClaim:
-        claimName: vol-test
+          persistentVolumeClaim:
+            claimName: lh-test

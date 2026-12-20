@@ -8,11 +8,11 @@ Three wired machines in my basement turned into one highly available **k3s** clu
 
 | Phase | Guide | Status |
 |---|---|---|
-| 1. OS and BIOS | [docs/01-os-and-bios.md](docs/01-os-and-bios.md) | ⬜ Not started |
-| 2. k3s HA control plane | [docs/02-k3s-ha.md](docs/02-k3s-ha.md) | ⬜ Not started |
-| 3. Networking (MetalLB + Tailscale) | [docs/03-networking.md](docs/03-networking.md) | ⬜ Not started |
-| 4. Storage (Longhorn) | [docs/04-storage.md](docs/04-storage.md) | ⬜ Not started |
-| 5. Workloads (devbox, desktop, lab) | [docs/05-workloads.md](docs/05-workloads.md) | ⬜ Not started |
+| 1. OS and BIOS | [docs/01-os-and-bios.md](docs/01-os-and-bios.md) | ✅ Done |
+| 2. k3s HA control plane | [docs/02-k3s-ha.md](docs/02-k3s-ha.md) | ✅ Done |
+| 3. Networking (MetalLB + Tailscale) | [docs/03-networking.md](docs/03-networking.md) | ✅ Done |
+| 4. Storage (Longhorn) | [docs/04-storage.md](docs/04-storage.md) | ✅ Done |
+| 5. Workloads (devbox, desktop, lab) | [docs/05-workloads.md](docs/05-workloads.md) | 🟨 Next |
 
 
 ## Stack
@@ -69,6 +69,8 @@ All cluster addresses sit below the router's DHCP pool (starts at `.100`). No po
 │   ├── troubleshooting.md    ← problems hit and how they were fixed
 │   └── images/
 ├── manifests/                ← every YAML applied to the cluster
+│   ├── k3s/                  ← k3s configs (token redacted), Traefik pin
+│   ├── netplan/
 │   ├── kube-vip/
 │   ├── metallb/
 │   ├── longhorn/

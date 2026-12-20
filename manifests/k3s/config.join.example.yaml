@@ -1,0 +1,8 @@
+# /etc/rancher/k3s/config.yaml on k3s-2 and k3s-3 (identical). Joins via the VIP — see decision 009.
+server: https://192.168.0.10:6443
+token: "<REDACTED>"
+tls-san:
+  - 192.168.0.10
+disable:
+  - servicelb
+flannel-iface: lan0

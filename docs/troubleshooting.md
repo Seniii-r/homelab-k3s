@@ -21,7 +21,7 @@ Problems hit during the build and how they were fixed. This is often the most us
 ## Known gotchas (check these first)
 
 ### Traefik got the wrong MetalLB IP
-**Fix:** pin it with a HelmChartConfig on k3s-1 at `/var/lib/rancher/k3s/server/manifests/traefik-config.yaml`:
+**Fix:** pin it with a HelmChartConfig ([`manifests/k3s/traefik-config.yaml`](../manifests/k3s/traefik-config.yaml)), applied with `kubectl apply -f`:
 
 ```yaml
 apiVersion: helm.cattle.io/v1
@@ -33,16 +33,16 @@ spec:
   valuesContent: |-
     service:
       annotations:
-        metallb.universe.tf/loadBalancerIPs: 192.168.0.20
+        metallb.io/loadBalancerIPs: 192.168.0.20
 ```
 
 ### Longhorn volumes stuck attaching on Ubuntu
 **Cause:** `multipathd` claims the device.
-**Fix:** blacklist in `/etc/multipath.conf` — see [Phase 4.1](04-storage.md#41-node-prerequisites-all-three-nodes).
+**Fix:** `sudo systemctl disable --now multipathd.socket multipathd` — see [Phase 4.1](04-storage.md#41-node-prerequisites-all-three-nodes).
 
 ### kube-vip not answering on one node
 **Cause:** interface name differs (often the 7340's USB-C adapter).
-**Fix:** see the note in [Phase 2.4](02-k3s-ha.md#24-kube-vip-floating-api-ip).
+**Fix:** rename the NIC to `lan0` on every node — see [Phase 1.5](01-os-and-bios.md#15-rename-the-nic-to-lan0-all-nodes).
 
 ### Can't reach MetalLB IPs over Tailscale
 **Check:** routes approved in the admin console; `ip_forward` enabled on the subnet routers.
@@ -52,3 +52,55 @@ spec:
 ## My entries
 
 <!-- Add yours below -->
+
+### Root LV only 100G after install
+**Phase:** 1 · **Date:** 2026-11-26
+**Symptom:** `lsblk` shows `ubuntu--vg-ubuntu--lv 100G` on a 238G/477G disk.
+**Cause:** The installer's default LV size; it wasn't grown on the storage screen.
+**Fix:** `sudo lvextend -r -l +100%FREE /dev/ubuntu-vg/ubuntu-lv` (online, safe), check with `df -h /`.
+
+### authorized_keys empty after install
+**Phase:** 1 · **Date:** 2026-11-27
+**Symptom:** `cat ~/.ssh/authorized_keys` printed nothing; logins had been using the password all along.
+**Cause:** The "import SSH identity from GitHub" step didn't happen during install.
+**Fix:** Generated an ed25519 key on the PC, added the `.pub` line by hand, `chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys`, verified with `ssh -o PasswordAuthentication=no k3s-1 hostname` before turning passwords off.
+
+### Push rejected: "fetch first"
+**Phase:** 2 · **Date:** 2026-11-27
+**Symptom:** `git push` from k3s-1 rejected: `! [rejected] main -> main (fetch first)`.
+**Cause:** Edits made directly on github.com weren't in the k3s-1 clone.
+**Fix:** `git pull --rebase` then `git push`. Set `git config --global pull.rebase true`, always pull before editing, avoid `--force` with multiple clones.
+
+### kubectl "lookup vc: Try again"
+**Phase:** 3 · **Date:** 2026-12-01
+**Symptom:** `kubectl get -svc -n kube-system traefik` → `dial tcp: lookup vc`.
+**Cause:** Typo `-svc`: kubectl parsed `-s vc` as `--server=vc`.
+**Fix:** `kubectl get svc ...` (resource names never take a dash). Also: on a node kubectl needs `sudo` (admin kubeconfig is root-only).
+
+### git add: "pathspec did not match any files"
+**Phase:** 3 · **Date:** 2026-12-01
+**Symptom:** `git add manifests/ docs/` from inside `docs\` failed; commit said nothing to commit.
+**Cause:** git paths are relative to the current folder.
+**Fix:** `cd` to the repo root (or `git add -A`), check `git status` before committing.
+
+### Enabled open-iscsi instead of iscsid
+**Phase:** 4 · **Date:** 2026-12-15
+**Symptom:** `open-iscsi.service` stayed `inactive` ("start condition unmet"); `iscsid` still inactive.
+**Cause:** `open-iscsi.service` only logs into saved targets at boot (there are none). Longhorn needs the `iscsid` daemon.
+**Fix:** `sudo systemctl enable --now iscsid`; `systemctl is-active iscsid` → `active`.
+
+### longhornctl download 404
+**Phase:** 4 · **Date:** 2026-12-15
+**Symptom:** `curl: (22) The requested URL returned error: 404`.
+**Cause:** Variable set as `LHEVERSION` (and once with bad `export="..."` syntax) but used as `${LHVERSION}`, so the URL had `download//`. Also v1.13.1 didn't exist for the CLI.
+**Fix:** `export LHVERSION=v1.13.0`, `echo $LHVERSION` before using it; prefix a command with `echo` to see its expansion.
+
+### Longhorn preflight: namespace "longhorn-system" not found
+**Phase:** 4 · **Date:** 2026-12-15
+**Cause:** longhornctl runs its checker pods in Longhorn's namespace, which doesn't exist before install.
+**Fix:** `kubectl create namespace longhorn-system` first.
+
+### Longhorn preflight: "nfs is not loaded"
+**Phase:** 4 · **Date:** 2026-12-15
+**Cause:** `nfs-common` installs userspace tools only; Longhorn's checker wants the `nfs` kernel module loaded (RWX volumes).
+**Fix:** Add `nfs` to `/etc/modules-load.d/longhorn.conf`; `sudo modprobe -a iscsi_tcp dm_crypt nfs`.

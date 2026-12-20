@@ -1,0 +1,5 @@
+persistence:
+  defaultClassReplicaCount: 2
+defaultSettings:
+  defaultReplicaCount: 2
+  nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod

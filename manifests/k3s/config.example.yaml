@@ -1,3 +1,4 @@
+# /etc/rancher/k3s/config.yaml on k3s-1 (bootstraps the cluster).
 cluster-init: true
 token: <REDACTED>
 tls-san:
