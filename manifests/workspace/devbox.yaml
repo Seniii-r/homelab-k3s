@@ -82,10 +82,13 @@ spec:
             - { name: PGID, value: "1000" }
             - { name: TZ, value: "America/Toronto" }
             - { name: USER_NAME, value: "seni" }
-            - { name: PASSWORD_ACCESS, value: "false" }
+            - { name: PASSWORD_ACCESS, value: "false" }   # SSH stays key-only
+            - { name: SUDO_ACCESS, value: "true" }        # sudo inside the container, password from devbox-sudo
           envFrom:
             - secretRef:
                 name: devbox-ssh-key   # PUBLIC_KEY=<your .pub line>, created with kubectl, not in git
+            - secretRef:
+                name: devbox-sudo      # USER_PASSWORD=<sudo password>, created with kubectl, not in git
           ports:
             - containerPort: 2222
           resources:
