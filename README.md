@@ -13,10 +13,12 @@ Three wired machines in my basement turned into one highly available **k3s** clu
 | 3. Networking (MetalLB + Tailscale) | [docs/03-networking.md](docs/03-networking.md) | ✅ Done |
 | 4. Storage (Longhorn) | [docs/04-storage.md](docs/04-storage.md) | ✅ Done |
 | 5. Workloads (devbox, desktop, lab) | [docs/05-workloads.md](docs/05-workloads.md) | 🟨 Built and tested; off-site SSH check left |
+| 6. Final checks (snapshots, failure drill, updates) | [docs/06-final-checks.md](docs/06-final-checks.md) | 🟨 Snapshots + failure drill done; rolling OS updates left |
 
 ## Coming next
 
-- Phase 5: devbox (SSH from anywhere, home on Longhorn), Kali desktop on demand, isolated pentest lab
+- Rolling OS updates across the three nodes (Phase 6.4) and the off-site devbox SSH check
+- Off-site etcd snapshot copies; a custom AppArmor profile for the Kali desktop instead of Unconfined
 - A write-up on how Tailscale connects to this network through NAT: what STUN reports, when hole punching gives a direct path, and when traffic falls back to DERP, with packet captures
 - Bug-report style entries in [docs/troubleshooting.md](docs/troubleshooting.md) for real problems hit during the build
 
@@ -70,6 +72,7 @@ All cluster addresses sit below the router's DHCP pool (starts at `.100`). No po
 │   ├── 03-networking.md
 │   ├── 04-storage.md
 │   ├── 05-workloads.md
+│   ├── 06-final-checks.md
 │   ├── security.md           ← hardening + device health
 │   ├── decisions.md          ← why each tool was picked
 │   ├── troubleshooting.md    ← problems hit and how they were fixed

@@ -41,3 +41,5 @@ Running all three 24/7 draws ~35 W (≈ $3–4/month).
 | 2026-12-15 | Tailscale remote access | No port forwards; node key expiry disabled |
 | 2026-12-15 | Pending apt updates | 9–12 security updates showing at login; run `apt full-upgrade` node by node |
 | 2026-12-20 | Phase 5 hardening | Attacker pods without API token; lab isolation tests passed |
+| 2026-12-20 | etcd snapshot `pre-drill`; failure drill (k3s-2 off) passed | See Phase 6 notes |
+| _pending_ | Rolling OS updates (drain → full-upgrade → reboot → uncordon) | 60–80 updates per node at last login |

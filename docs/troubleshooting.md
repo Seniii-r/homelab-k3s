@@ -141,3 +141,9 @@ spec:
 **Phase:** 5 · **Date:** 2026-12-20
 **Cause:** the manifest says `replicas: 0`; `apply` makes the cluster match the file, undoing `gui up`.
 **Fix:** after any apply, `gui up` or `kubectl -n workspace scale deploy/desktop --replicas=1`.
+
+### iPhone Safari: "cannot parse response" on the Kali desktop
+**Phase:** 6 · **Date:** 2026-12-20
+**Symptom:** phone over Tailscale reached `http://192.168.0.20` but `192.168.0.22:3001` failed with "cannot parse response".
+**Cause:** Safari assumes `http://` when no scheme is typed; port 3001 only speaks TLS, so Safari got an encrypted reply to a plain-text request.
+**Fix:** type `https://192.168.0.22:3001` in full, accept the self-signed certificate, bookmark it.

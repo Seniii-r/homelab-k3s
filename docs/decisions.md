@@ -83,3 +83,9 @@ Short records of why each choice was made. Add a new entry when something change
 **Date:** 2026-12-20
 **Decision:** a `deployment-scaler` ClusterRole (deployments get/list/watch/patch/update, pods get/list/watch) bound only in `workspace` and `lab` via RoleBindings. No `exec`, no nodes, no other namespaces.
 **Why:** the devbox is reachable over SSH from the LAN and tailnet; if it's compromised, the blast radius is starting and stopping workloads, not the cluster.
+
+### 018: etcd snapshots stay local for now
+**Date:** 2026-12-20
+**Decision:** keep k3s's default local snapshots (every 12 h, 5 kept, on each of the 3 servers) plus manual snapshots before risky changes.
+**Why:** three nodes each holding copies covers single-disk loss at no cost.
+**Trade-off:** a whole-site loss (fire, theft) loses them too. Off-site upload to S3-compatible storage is a later improvement.

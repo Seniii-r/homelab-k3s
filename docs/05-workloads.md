@@ -4,7 +4,7 @@
 **Needs:** Phases 1–4 done.
 **Time:** ~1–2 hours.
 
-← [Phase 4](04-storage.md) · [README](../README.md)
+← [Phase 4](04-storage.md) · Next: [Phase 6 →](06-final-checks.md)
 
 ---
 
@@ -202,3 +202,5 @@ c) dvwa -> 1.1.1.1:443:         Connection refused, exit code 1
    dvwa -> 192.168.0.11:22:     Connection refused, exit code 1
 d) DVWA setup page loads in Firefox inside the Kali desktop
 ```
+
+**2026-12-20: Remote check.** Phone on cellular + Tailscale opened the Kali desktop at `https://192.168.0.22:3001`, which proves the off-site path to MetalLB IPs. Devbox SSH from off-site (PC on a phone hotspot, `ssh devbox hostname`) uses the same path and is the last check left.
