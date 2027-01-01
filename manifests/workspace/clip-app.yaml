@@ -1,0 +1,73 @@
+# Clip app: long videos in, captioned vertical clips out. Off by default (0 replicas).
+# Code: https://github.com/shevanperera34/clip-app-starter, pinned to one commit below.
+# It only answers on localhost, so there is no Service. Reach it with a port-forward:
+#   kubectl -n workspace port-forward deploy/clip-app 5174:5174   -> http://127.0.0.1:5174
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: clip-app-data
+  namespace: workspace
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 50Gi   # source videos, clips, speech model; 2 Longhorn replicas = 100Gi of disk
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clip-app
+  namespace: workspace
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate   # RWO volume: old pod must stop before new one starts
+  selector:
+    matchLabels: { app: clip-app }
+  template:
+    metadata:
+      labels: { app: clip-app }
+    spec:
+      automountServiceAccountToken: false   # runs third-party code, so no Kubernetes API credential
+      nodeSelector:
+        kubernetes.io/hostname: k3s-2       # the 16 GB node
+      containers:
+        - name: clip-app
+          image: node:22-bookworm-slim
+          command: ["bash", "-c"]
+          args:
+            - |
+              set -e
+              apt-get update
+              apt-get install -y --no-install-recommends ca-certificates git ffmpeg python3 python3-venv fontconfig fonts-inter
+              npm install -g pnpm@10.30.3
+              ln -sf /bin/true /usr/local/bin/open   # the app's folder buttons call Mac's "open"; if it's missing, the server crashes
+              cd /work
+              [ -d app/.git ] || git clone https://github.com/shevanperera34/clip-app-starter app
+              cd app
+              git cat-file -e "$APP_COMMIT" 2>/dev/null || git fetch origin
+              git checkout "$APP_COMMIT"
+              pnpm install --frozen-lockfile
+              [ -x .venv/bin/python ] || python3 -m venv .venv
+              .venv/bin/python -c 'import faster_whisper' 2>/dev/null || .venv/bin/pip install faster-whisper
+              exec pnpm start
+          env:
+            - { name: APP_COMMIT, value: "e83def82b135a5007c25968d0816ba6e2261d594" }
+            - { name: BROWSER, value: "none" }          # no desktop in the pod for Vite to open
+            - { name: HF_HOME, value: "/work/models" }  # keep the speech model across restarts
+            - { name: WHISPER_DEVICE, value: "cpu" }
+            - { name: CLAUDE_MONTHLY_CAP_USD, value: "25" }
+          envFrom:
+            - secretRef:
+                name: clip-app-keys   # ANTHROPIC_API_KEY=<key>, created with kubectl, not in git
+                optional: true        # without it the app picks clips by sound and cuts only
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { cpu: "4", memory: 6Gi }   # leaves room for etcd and the devbox on the same node
+          volumeMounts:
+            - { name: work, mountPath: /work }
+      volumes:
+        - name: work
+          persistentVolumeClaim:
+            claimName: clip-app-data

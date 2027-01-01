@@ -156,6 +156,36 @@ echo "LAN exit code: $LASTEXITCODE"          # non-zero
 
 **d)** From the Kali desktop's Firefox, DVWA loads.
 
+## 5.6 Clip app (on demand, not tested yet)
+
+Turns long videos into captioned vertical clips ([clip-app-starter](https://github.com/shevanperera34/clip-app-starter)). Separate from the devbox, pinned to k3s-2, **0 replicas by default**, no Kubernetes API token. It runs on the CPU.
+
+1. Optional: store an Anthropic key. Without it, the app picks clips by sound and cuts only. Run this in PowerShell, which asks for the key so it stays out of the command history:
+
+```powershell
+$key = Read-Host "Anthropic key"
+kubectl -n workspace create secret generic clip-app-keys --from-literal=ANTHROPIC_API_KEY=$key
+```
+
+2. Apply, start, and follow the first start (it installs everything, so it takes several minutes):
+
+```powershell
+kubectl apply -f manifests/workspace/clip-app.yaml
+kubectl -n workspace scale deploy/clip-app --replicas=1
+kubectl -n workspace logs deploy/clip-app -f
+```
+
+3. Open it. The app refuses anything but localhost, so it has no LAN address; keep the local port at 5174:
+
+```powershell
+kubectl -n workspace port-forward deploy/clip-app 5174:5174     # then http://127.0.0.1:5174
+```
+
+4. Stop it: `kubectl -n workspace scale deploy/clip-app --replicas=0`. Videos and clips stay on the volume.
+
+- The *Open folder* buttons do nothing in a pod. Upload videos in the browser, and save a finished clip from its player (right-click → *Save video as*).
+- Captions ask for the Arial Black font, which the image doesn't have, so they will look different than on Windows.
+
 ## ✅ Done when
 
 1. SSH to the devbox works **from outside the house** (phone hotspot + Tailscale).
